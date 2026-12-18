@@ -355,15 +355,13 @@ Future<VM2<String, String>> _makeRealProfileTask(
 // ─── Định tuyến cho khách ở Trung Quốc dùng dịch vụ Việt Nam ──────────────────
 // Ưu tiên cao nhất (chèn trước luật của gói đăng ký):
 //  1. Trang/app Việt Nam (.vn, Zalo, ngân hàng, báo, TMĐT, GEOIP VN)
-//     → nhóm máy chủ Việt Nam (tự chọn node 🇻🇳 nhanh nhất) để có IP Việt Nam.
+//     → luôn qua VPN, đúng node người dùng đang chọn.
 //  2. Mạng xã hội / dịch vụ quốc tế bị chặn ở TQ (Facebook, TikTok, YouTube,
-//     Google, Telegram…) → cũng qua nhóm Việt Nam (luôn ra IP Việt Nam).
+//     Google, Telegram…) → luôn qua VPN, đúng node người dùng đang chọn.
 //  3. Trang/app Trung Quốc → đi thẳng (nhanh, không bị app TQ chặn IP nước ngoài).
 //  4. Còn lại → theo luật gói, cuối cùng MATCH → VPN.
 // Tránh trường hợp gói có luật "Bypass VN" (GEOIP,VN,DIRECT) làm trang VN
 // đi thẳng từ TQ → chậm hoặc bị chặn.
-
-const _vnGroupName = '🇻🇳 Việt Nam (tự động)';
 
 const _vnDomainSuffixes = [
   'vn',
@@ -404,9 +402,22 @@ List<String> _applyChinaToVietnamRouting(
   Map rawConfig,
   List<String> rules,
 ) {
-  // Nhóm chính = đích của MATCH (nhóm người dùng chọn máy chủ)
+  // Nhóm chính = nhóm chọn node hiện trên màn hình (nhóm "select" đầu tiên).
+  // Nếu không có thì lấy đích của MATCH.
   String? mainTarget;
-  for (int i = rules.length - 1; i >= 0; i--) {
+  final groupsList = rawConfig['proxy-groups'];
+  if (groupsList is List) {
+    for (final g in groupsList) {
+      if (g is Map &&
+          g['name'] != null &&
+          g['hidden'] != true &&
+          g['type']?.toString().toLowerCase() == 'select') {
+        mainTarget = g['name'].toString();
+        break;
+      }
+    }
+  }
+  for (int i = rules.length - 1; i >= 0 && mainTarget == null; i--) {
     final parts = rules[i].split(',');
     if (parts.length >= 2 && parts[0].trim().toUpperCase() == 'MATCH') {
       mainTarget = parts[1].trim();
@@ -426,47 +437,26 @@ List<String> _applyChinaToVietnamRouting(
   }
   if (mainTarget == null || mainTarget.isEmpty) return rules;
 
-  // Nhóm Việt Nam: các node có cờ 🇻🇳 / tên Việt Nam
-  String vnTarget = mainTarget;
-  final proxies = rawConfig['proxies'];
-  if (proxies is List) {
-    final vnRegex = RegExp(r'🇻🇳|việt\s*nam|viet\s*nam|\bVN\b', caseSensitive: false);
-    final vnNames = <String>[
-      for (final p in proxies)
-        if (p is Map && p['name'] != null && vnRegex.hasMatch(p['name'].toString()))
-          p['name'].toString(),
-    ];
-    if (vnNames.isNotEmpty) {
-      final list = groups is List ? groups : <dynamic>[];
-      list.removeWhere((g) => g is Map && g['name'] == _vnGroupName);
-      list.add({
-        'name': _vnGroupName,
-        'type': 'url-test',
-        'proxies': vnNames,
-        'url': 'https://www.gstatic.com/generate_204',
-        'interval': 300,
-        'tolerance': 50,
-        'lazy': true,
-        'hidden': true,
-      });
-      rawConfig['proxy-groups'] = list;
-      vnTarget = _vnGroupName;
-    }
-  }
-
+  // Mọi lưu lượng qua VPN đều đi đúng node người dùng đang chọn (mainTarget).
+  // (Trước đây trang VN + mạng xã hội bị ép sang nhóm 🇻🇳 tự động → chọn node
+  //  Nhật vẫn ra IP Việt Nam. Đã bỏ theo yêu cầu 2026-12-19.)
   final forced = <String>[
-    for (final d in _vnDomainSuffixes) 'DOMAIN-SUFFIX,$d,$vnTarget',
-    // Mạng xã hội & dịch vụ quốc tế cũng ra IP Việt Nam
-    for (final d in _globalBlockedInChina) 'DOMAIN-SUFFIX,$d,$vnTarget',
-    'GEOIP,VN,$vnTarget',
+    for (final d in _vnDomainSuffixes) 'DOMAIN-SUFFIX,$d,$mainTarget',
+    for (final d in _globalBlockedInChina) 'DOMAIN-SUFFIX,$d,$mainTarget',
+    'GEOIP,VN,$mainTarget',
     'GEOSITE,cn,DIRECT',
     'GEOIP,CN,DIRECT',
   ];
-  // Bỏ các luật cũ trùng (vd. GEOIP,VN,DIRECT của gói "Bypass VN")
-  final cleaned = rules.where((r) {
-    final up = r.replaceAll(' ', '').toUpperCase();
-    return !up.startsWith('GEOIP,VN,') && !up.startsWith('DOMAIN-SUFFIX,VN,');
-  }).toList();
+  // Bỏ các luật cũ trùng (vd. GEOIP,VN,DIRECT của gói "Bypass VN"),
+  // và chuyển mọi luật đi VPN của gói về đúng nhóm người dùng đang chọn.
+  final cleaned = rules
+      .where((r) {
+        final up = r.replaceAll(' ', '').toUpperCase();
+        return !up.startsWith('GEOIP,VN,') &&
+            !up.startsWith('DOMAIN-SUFFIX,VN,');
+      })
+      .map((r) => _retargetRule(r, mainTarget!))
+      .toList();
   final hasMatch = cleaned.any(
     (r) => r.trim().toUpperCase().startsWith('MATCH,'),
   );
@@ -475,6 +465,37 @@ List<String> _applyChinaToVietnamRouting(
     ...cleaned,
     if (!hasMatch) 'MATCH,$mainTarget',
   ];
+}
+
+// Đổi đích của 1 luật sang [target], trừ khi đích là DIRECT / REJECT* / PASS
+// (giữ nguyên các luật đi thẳng hoặc chặn của gói).
+String _retargetRule(String rule, String target) {
+  final parts = rule.split(',');
+  if (parts.length < 2) return rule;
+  // SUB-RULE: phần đuôi là tên bộ luật con, không phải nhóm node
+  if (parts[0].trim().toUpperCase() == 'SUB-RULE') return rule;
+  // Tham số đuôi không phải đích: no-resolve, src
+  int idx = parts.length - 1;
+  while (idx > 0) {
+    final p = parts[idx].trim().toLowerCase();
+    if (p == 'no-resolve' || p == 'src') {
+      idx--;
+    } else {
+      break;
+    }
+  }
+  final current = parts[idx].trim();
+  final up = current.toUpperCase();
+  if (up == 'DIRECT' ||
+      up.startsWith('REJECT') ||
+      up == 'PASS' ||
+      up == 'COMPATIBLE' ||
+      current == target ||
+      current.endsWith(')')) {
+    return rule;
+  }
+  parts[idx] = target;
+  return parts.join(',');
 }
 
 // ─── Ngụy trang chống DPI (chạy ngầm, không có tuỳ chọn trên giao diện) ───────
