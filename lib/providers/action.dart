@@ -934,7 +934,8 @@ class ProfilesAction extends _$ProfilesAction {
       final client = HttpClient()
         ..connectionTimeout = const Duration(seconds: 12);
       final req = await client.getUrl(Uri.parse(subUrl));
-      req.headers.set('User-Agent', 'clash.meta');
+      // Cùng UA với lúc tải gói - xem token_login.dart
+      req.headers.set('User-Agent', globalState.ua);
       final res = await req.close();
       await res.drain<void>();
       client.close();

@@ -63,9 +63,9 @@ class GlobalState {
     } catch (_) {}
   }
 
-  String get ua => container
-      .read(patchClashConfigProvider.select((state) => state.globalUa))
-      .takeFirstValid([packageInfo.ua]);
+  // Luôn là UA "VPNStore/..." (bỏ qua mục UA tuỳ chọn trong cài đặt): web nhận diện app theo UA
+  // để khoá link "Dùng 1 lần" và đếm thiết bị - đổi UA là link bị chặn 403.
+  String get ua => packageInfo.ua;
 
   BuildContext get _context => navigatorKey.currentContext!;
 

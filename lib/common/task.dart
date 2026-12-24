@@ -185,7 +185,7 @@ Future<VM2<String, String>> _makeRealProfileTask(
   }
   rawConfig['profile']['store-selected'] = false;
   rawConfig['geox-url'] = realPatchConfig.geoXUrl.toJson();
-  rawConfig['global-ua'] = realPatchConfig.globalUa ?? defaultUA;
+  rawConfig['global-ua'] = defaultUA; // luôn "VPNStore/..." (xem state.dart ua)
   if (rawConfig['hosts'] == null) {
     rawConfig['hosts'] = {};
   }

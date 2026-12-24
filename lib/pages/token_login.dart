@@ -83,7 +83,9 @@ class _TokenLoginPageState extends State<TokenLoginPage> {
       final client = HttpClient()
         ..connectionTimeout = const Duration(seconds: 12);
       final req = await client.getUrl(Uri.parse(subUrl));
-      req.headers.set('User-Agent', 'clash.meta');
+      // Cùng UA với lúc tải gói (globalState.ua) - nếu khác, web "Dùng 1 lần" khoá link vào UA này
+      // rồi chặn 403 chính lần tải gói ngay sau đó.
+      req.headers.set('User-Agent', globalState.ua);
       final res = await req.close();
       client.close();
 
