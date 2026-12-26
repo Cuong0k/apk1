@@ -95,6 +95,16 @@ class Preferences {
     await preferences?.setString('vpnstore_token', token);
   }
 
+  Future<bool> needDefaultsV1() async {
+    final preferences = await sharedPreferencesCompleter.future;
+    return preferences != null && preferences.getBool('defaults_autorun_hidden_v1') != true;
+  }
+
+  Future<void> markDefaultsV1() async {
+    final preferences = await sharedPreferencesCompleter.future;
+    await preferences?.setBool('defaults_autorun_hidden_v1', true);
+  }
+
   Future<void> clearPreferences() async {
     final sharedPreferencesIns = await sharedPreferencesCompleter.future;
     await sharedPreferencesIns?.clear();

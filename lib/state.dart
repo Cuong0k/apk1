@@ -83,7 +83,7 @@ class GlobalState {
     final appStateOverrides = buildAppStateOverrides(appState);
     packageInfo = await PackageInfo.fromPlatform();
     final configMap = await preferences.getConfigMap();
-    final config = await migration.migrationIfNeeded(
+    var config = await migration.migrationIfNeeded(
       configMap,
       sync: (data) async {
         final newConfigMap = data.configMap;
@@ -101,6 +101,15 @@ class GlobalState {
         return config;
       },
     );
+    // DEFAULT-AUTORUN-HIDDEN: bật 1 lần cho mọi máy (kể cả máy đã cài) "Tự động chạy" + "Ẩn khỏi tác vụ gần đây";
+    // sau đó khách tự tắt thì giữ nguyên lựa chọn của khách.
+    if (await preferences.needDefaultsV1()) {
+      config = config.copyWith(
+        appSettingProps: config.appSettingProps.copyWith(autoRun: true, hidden: true),
+      );
+      await preferences.saveConfig(config);
+      await preferences.markDefaultsV1();
+    }
     final configOverrides = buildConfigOverrides(config);
     container = ProviderContainer(
       overrides: [...appStateOverrides, ...configOverrides],

@@ -149,7 +149,7 @@ jobs:
           sed -i "s|VPN Store|Beno VPN|g" "${DART_FILES[@]}"
           sed -i "s|vpnstore_token|benovpn_token|g" lib/common/preferences.dart
           # Bộ cập nhật trong app tải bản Beno, không tải nhầm bản VPN Store
-          sed -i "s|/apk/vpnstore\.apk|/apk/benovpn.apk|g; s|vpnstore_update\.apk|benovpn_update.apk|g" lib/views/tools.dart
+          sed -i "s|/apk/vpnstore\.apk|/apk/benovpn-clash.apk|g; s|vpnstore_update\.apk|benovpn_update.apk|g" lib/views/tools.dart
           # UA gửi lên web: chữ đầu là "BenoVPN" (liền) → web đếm đúng 1 thiết bị, hiện "Beno VPN"
           sed -i "s|'VPNStore/v|'BenoVPN/v|g" lib/common/package.dart
           # Android: applicationId + tên app
@@ -159,7 +159,7 @@ jobs:
 
           echo "=== Kiểm tra patch ==="
           grep -q "'BenoVPN/v" lib/common/package.dart || { echo "Thiếu UA BenoVPN"; exit 1; }
-          grep -q "client.qingniaows.com/apk/benovpn.apk" lib/views/tools.dart || { echo "Thiếu link cập nhật"; exit 1; }
+          grep -q "client.qingniaows.com/apk/benovpn-clash.apk" lib/views/tools.dart || { echo "Thiếu link cập nhật"; exit 1; }
           grep -q 'com.benovpn.meta' android/app/build.gradle.kts || { echo "Thiếu applicationId"; exit 1; }
           if grep -rn "jiangsuhk" "${DART_FILES[@]}"; then echo "Còn domain VPN Store"; exit 1; fi
           grep -n "BenoVPN\|benovpn\|Beno VPN" lib/common/package.dart lib/common/constant.dart lib/views/tools.dart android/app/build.gradle.kts
