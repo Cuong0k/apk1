@@ -48,7 +48,7 @@ jobs:
         run: |
           set -e
           git config --global url."https://github.com/".insteadOf "git@github.com:"
-          git clone --depth=1 https://github.com/chen08209/FlClash.git /tmp/flclash
+          git clone --depth=1 --branch v0.8.94 https://github.com/chen08209/FlClash.git /tmp/flclash   # ghim cùng bản với libclash Android
           cd /tmp/flclash
           git submodule update --init --depth=1 core/Clash.Meta
           cd -
@@ -146,6 +146,10 @@ jobs:
           sed -i "s|client-user\.jiangsuhk\.com|client.qingniaows.com|g" "${DART_FILES[@]}"
           sed -i "s|VPN Store|Beno VPN|g" "${DART_FILES[@]}"
           sed -i "s|vpnstore_token|benovpn_token|g" lib/common/preferences.dart
+          # UA gửi lên web: chữ đầu "BenoVPN" (liền) → web benovpn đếm đúng 1 thiết bị, hiện "Beno VPN"
+          sed -i "s|'VPNStore/v|'BenoVPN/v|g" lib/common/package.dart
+          grep -q "'BenoVPN/v" lib/common/package.dart || { echo "Thiếu UA BenoVPN"; exit 1; }
+          if grep -n "jiangsuhk" "${DART_FILES[@]}"; then echo "Còn domain VPN Store"; exit 1; fi
 
       # ── BUILD 2: Beno VPN (benovpn.com) ──────────────────────────────────
       # flutter clean only wipes build/ and .dart_tool/ — the Go core/Rust
