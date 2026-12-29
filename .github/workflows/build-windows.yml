@@ -48,7 +48,7 @@ jobs:
         run: |
           set -e
           git config --global url."https://github.com/".insteadOf "git@github.com:"
-          git clone --depth=1 --branch v0.8.94 https://github.com/chen08209/FlClash.git /tmp/flclash   # ghim cùng bản với libclash Android
+          git init -q /tmp/flclash && git -C /tmp/flclash fetch -q --depth=1 https://github.com/chen08209/FlClash.git 45015f856b44cb52cca755c04c885d73c45ae6b9 && git -C /tmp/flclash checkout -q FETCH_HEAD   # ghim commit có core/go.mod + go.sum trùng với core của app
           cd /tmp/flclash
           git submodule update --init --depth=1 core/Clash.Meta
           cd -
