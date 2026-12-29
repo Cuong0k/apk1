@@ -7,6 +7,7 @@ import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import android.os.Parcel
+import android.os.ParcelFileDescriptor
 import android.os.RemoteException
 import android.util.Log
 import androidx.core.content.getSystemService
@@ -44,8 +45,18 @@ class VpnService : SystemVpnService(), IBaseService,
     }
 
     override fun onDestroy() {
+        // TUN-RELEASE: hệ thống huỷ service mà chưa tắt → vẫn đóng sạch VPN để máy không bị mất mạng
+        if (tunPfd != null) {
+            loader.cancel()
+            releaseTun()
+        }
         handleDestroy()
         super.onDestroy()
+    }
+
+    override fun onRevoke() {
+        // Người dùng/ứng dụng VPN khác thu hồi quyền VPN
+        stop()
     }
 
     private val connectivity by lazy {
@@ -220,8 +231,15 @@ class VpnService : SystemVpnService(), IBaseService,
                     )
                 )
             }
-            establish()?.detachFd()
+            // TUN-RELEASE: lõi dùng 1 bản sao fd, app giữ bản gốc → lúc tắt app tự đóng được VPN dù lõi bị kẹt
+            val pfd = establish()
                 ?: throw NullPointerException("Establish VPN rejected by system")
+            val coreFd = pfd.dup().detachFd()
+            synchronized(self) {
+                tunPfd = pfd
+                tunCoreFd = coreFd
+            }
+            coreFd
         }
         Core.startTun(
             fd,
@@ -245,9 +263,34 @@ class VpnService : SystemVpnService(), IBaseService,
         }
     }
 
+    @Volatile
+    private var tunPfd: ParcelFileDescriptor? = null
+    private var tunCoreFd: Int = -1
+
+    // TUN-RELEASE: dừng lõi tối đa 3 giây. Lõi kẹt → app tự đóng fd của lõi.
+    // Luôn đóng fd gốc → điện thoại gỡ VPN ngay, quay về 4G/wifi, không bị "có mạng mà không vào được".
+    private fun releaseTun() {
+        val (pfd, coreFd) = synchronized(self) {
+            val p = tunPfd
+            val c = tunCoreFd
+            tunPfd = null
+            tunCoreFd = -1
+            Pair(p, c)
+        }
+        val t = Thread { runCatching { Core.stopTun() } }
+        t.isDaemon = true
+        t.start()
+        t.join(3000)
+        if (t.isAlive && coreFd >= 0) {
+            GlobalState.log("stopTun timeout -> force close tun fd")
+            runCatching { ParcelFileDescriptor.adoptFd(coreFd).close() }
+        }
+        runCatching { pfd?.close() }
+    }
+
     override fun stop() {
         loader.cancel()
-        Core.stopTun()
+        releaseTun()
         stopSelf()
     }
 
