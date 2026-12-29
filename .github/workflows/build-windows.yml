@@ -114,7 +114,7 @@ jobs:
           
           [Files]
           Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
-          Source: "vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: dontcopy
+          Source: "vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
           [Icons]
           Name: "{group}\VPN Store"; Filename: "{app}\FlClash.exe"
@@ -184,7 +184,7 @@ jobs:
           
           [Files]
           Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
-          Source: "vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: dontcopy
+          Source: "vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
           [Icons]
           Name: "{group}\Beno VPN"; Filename: "{app}\FlClash.exe"
