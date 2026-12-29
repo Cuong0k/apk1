@@ -111,6 +111,8 @@ jobs:
           ArchitecturesAllowed=x64compatible
           ArchitecturesInstallIn64BitMode=x64compatible
           DisableProgramGroupPage=yes
+          RestartIfNeededByRun=no
+          CloseApplications=yes
           
           [Files]
           Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
@@ -121,8 +123,24 @@ jobs:
           Name: "{autodesktop}\VPN Store"; Filename: "{app}\FlClash.exe"
 
           [Run]
-          Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installing required components..."; Flags: waituntilterminated
+          Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installing required components..."; Flags: waituntilterminated; Check: NeedVCRedist
           Filename: "{app}\FlClash.exe"; Description: "Launch VPN Store"; Flags: nowait postinstall skipifsilent
+          [Code]
+          function NeedVCRedist: Boolean;
+          var v: Cardinal;
+          begin
+            Result := not (RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Installed', v) and (v = 1));
+          end;
+
+          function PrepareToInstall(var NeedsRestart: Boolean): String;
+          var rc: Integer;
+          begin
+            Exec(ExpandConstant('{sys}\sc.exe'), 'stop FlClashHelperService', '', SW_HIDE, ewWaitUntilTerminated, rc);
+            Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM FlClashCore.exe', '', SW_HIDE, ewWaitUntilTerminated, rc);
+            Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM FlClashHelperService.exe', '', SW_HIDE, ewWaitUntilTerminated, rc);
+            Sleep(1000);
+            Result := '';
+          end;
           '@
           Set-Content -Path vpnstore.iss -Value $iss -Encoding UTF8
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" vpnstore.iss
@@ -181,6 +199,8 @@ jobs:
           ArchitecturesAllowed=x64compatible
           ArchitecturesInstallIn64BitMode=x64compatible
           DisableProgramGroupPage=yes
+          RestartIfNeededByRun=no
+          CloseApplications=yes
           
           [Files]
           Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
@@ -191,8 +211,24 @@ jobs:
           Name: "{autodesktop}\Beno VPN"; Filename: "{app}\FlClash.exe"
 
           [Run]
-          Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installing required components..."; Flags: waituntilterminated
+          Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installing required components..."; Flags: waituntilterminated; Check: NeedVCRedist
           Filename: "{app}\FlClash.exe"; Description: "Launch Beno VPN"; Flags: nowait postinstall skipifsilent
+          [Code]
+          function NeedVCRedist: Boolean;
+          var v: Cardinal;
+          begin
+            Result := not (RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Installed', v) and (v = 1));
+          end;
+
+          function PrepareToInstall(var NeedsRestart: Boolean): String;
+          var rc: Integer;
+          begin
+            Exec(ExpandConstant('{sys}\sc.exe'), 'stop FlClashHelperService', '', SW_HIDE, ewWaitUntilTerminated, rc);
+            Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM FlClashCore.exe', '', SW_HIDE, ewWaitUntilTerminated, rc);
+            Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM FlClashHelperService.exe', '', SW_HIDE, ewWaitUntilTerminated, rc);
+            Sleep(1000);
+            Result := '';
+          end;
           '@
           Set-Content -Path benovpn.iss -Value $iss -Encoding UTF8
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" benovpn.iss
