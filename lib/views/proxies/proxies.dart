@@ -241,13 +241,13 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
             child: InkWell(
               onTap: busy ? null : onTap,
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: system.isDesktop ? 6 : 12),
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     SizedBox(
-                      width: system.isDesktop ? 20 : 24,
-                      height: system.isDesktop ? 20 : 24,
+                      width: 20,
+                      height: 20,
                       child: busy
                           ? Padding(
                               padding: const EdgeInsets.all(3),
@@ -256,9 +256,9 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
                                 color: scheme.primary,
                               ),
                             )
-                          : Icon(icon, size: system.isDesktop ? 20 : 24, color: scheme.primary),
+                          : Icon(icon, size: 20, color: scheme.primary),
                     ),
-                    SizedBox(height: system.isDesktop ? 2 : 6),
+                    const SizedBox(height: 2),
                     Text(
                       label,
                       textAlign: TextAlign.center,
