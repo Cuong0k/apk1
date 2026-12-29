@@ -23,7 +23,8 @@ class Navigation {
         label: PageLabel.profiles,
         builder: (_) =>
             const ProfilesView(key: GlobalObjectKey(PageLabel.profiles)),
-        modes: [NavigationItemMode.desktop],
+        // Ẩn cả trên máy tính: gói VPN quản lý ngay ở trang chính
+        modes: [],
       ),
       NavigationItem(
         icon: const Icon(Icons.view_timeline),

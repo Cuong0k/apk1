@@ -575,7 +575,9 @@ class _ListHeaderState extends State<ListHeader> {
         color: context.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
       ),
-      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      padding: system.isDesktop
+          ? const EdgeInsets.fromLTRB(14, 6, 8, 6)
+          : const EdgeInsets.fromLTRB(16, 12, 12, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -592,7 +594,7 @@ class _ListHeaderState extends State<ListHeader> {
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: system.isDesktop ? 0 : 6),
           // Row 2: [progress bar] [usage text] [⊙] [⋮] [^]
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -633,6 +635,13 @@ class _ListHeaderState extends State<ListHeader> {
                     color: context.colorScheme.onSurfaceVariant),
                 padding: EdgeInsets.zero,
                 iconSize: 18,
+                style: system.isDesktop
+                    ? IconButton.styleFrom(
+                        minimumSize: const Size(28, 28),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: EdgeInsets.zero,
+                      )
+                    : null,
                 onSelected: (value) {
                   if (value == 'update') _updateProfile();
                   if (value == 'add') _addProfile(context);
@@ -693,7 +702,7 @@ class _ListHeaderState extends State<ListHeader> {
           ),
           // Row 3: expiry (date or "Vĩnh viễn") · update time ago
           if (lastUpdate != null) ...[
-            const SizedBox(height: 4),
+            SizedBox(height: system.isDesktop ? 0 : 4),
             Text(
               'Hạn sử dụng ${_formatExpireLabel(info.expire)} · ${lastUpdate.getLastUpdateTimeDesc(context)}',
               style: context.textTheme.bodySmall?.copyWith(

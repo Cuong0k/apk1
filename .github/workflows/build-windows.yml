@@ -105,7 +105,7 @@ jobs:
           DefaultDirName={autopf}\VPN Store
           DefaultGroupName=VPN Store
           OutputDir=.
-          OutputBaseFilename=vpnstore-windows-setup
+          OutputBaseFilename=vpnstore-windows
           Compression=lzma2
           SolidCompression=yes
           ArchitecturesAllowed=x64compatible
@@ -140,6 +140,7 @@ jobs:
             lib/common/preferences.dart
             lib/providers/action.dart
             lib/pages/token_login.dart
+            lib/views/tools.dart
           )
 
           sed -i "s|https://client-user\.jiangsuhk\.com|https://client.qingniaows.com|g" "${DART_FILES[@]}"
@@ -148,6 +149,9 @@ jobs:
           sed -i "s|vpnstore_token|benovpn_token|g" lib/common/preferences.dart
           # UA gửi lên web: chữ đầu "BenoVPN" (liền) → web benovpn đếm đúng 1 thiết bị, hiện "Beno VPN"
           sed -i "s|'VPNStore/v|'BenoVPN/v|g" lib/common/package.dart
+          # Nút cập nhật bản Windows tải bộ cài Beno
+          sed -i "s|/apk/vpnstore-windows\.exe|/apk/benovpn-windows.exe|g; s|vpnstore-windows-update\.exe|benovpn-windows-update.exe|g" lib/views/tools.dart
+          grep -q "client.qingniaows.com/apk/benovpn-windows.exe" lib/views/tools.dart || { echo "Thiếu link cập nhật Windows"; exit 1; }
           grep -q "'BenoVPN/v" lib/common/package.dart || { echo "Thiếu UA BenoVPN"; exit 1; }
           if grep -n "jiangsuhk" "${DART_FILES[@]}"; then echo "Còn domain VPN Store"; exit 1; fi
 
@@ -171,7 +175,7 @@ jobs:
           DefaultDirName={autopf}\Beno VPN
           DefaultGroupName=Beno VPN
           OutputDir=.
-          OutputBaseFilename=benovpn-windows-setup
+          OutputBaseFilename=benovpn-windows
           Compression=lzma2
           SolidCompression=yes
           ArchitecturesAllowed=x64compatible
@@ -198,12 +202,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vpnstore-meta-windows
-          path: vpnstore-windows-setup.exe
+          path: vpnstore-windows.exe
           overwrite: true
 
       - name: Upload Beno VPN Windows build
         uses: actions/upload-artifact@v4
         with:
           name: benovpn-meta-windows
-          path: benovpn-windows-setup.exe
+          path: benovpn-windows.exe
           overwrite: true

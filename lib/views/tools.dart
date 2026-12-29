@@ -97,6 +97,10 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         ListHeader(title: 'Cập nhật'),
         const _UpdateAppItem(),
       ],
+      if (system.isWindows) ...[
+        ListHeader(title: 'Cập nhật'),
+        const _UpdateWindowsItem(),
+      ],
       Consumer(
         builder: (_, ref, _) {
           final state = ref.watch(moreToolsSelectorStateProvider);
@@ -296,6 +300,147 @@ class _UpdateAppItemState extends State<_UpdateAppItem> {
           onTap: _downloading
               ? null
               : (_apkPath != null ? _install : _download),
+        ),
+        if (_downloading)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: LinearProgressIndicator(
+              value: _progress,
+              color: kHeaderColor,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// ─── WIN-UPDATE: bản Windows tải bộ cài mới → đóng app → mở trình cài đè ──────
+
+class _UpdateWindowsItem extends ConsumerStatefulWidget {
+  const _UpdateWindowsItem();
+
+  @override
+  ConsumerState<_UpdateWindowsItem> createState() => _UpdateWindowsItemState();
+}
+
+class _UpdateWindowsItemState extends ConsumerState<_UpdateWindowsItem> {
+  static const _exeUrl =
+      'https://client-user.jiangsuhk.com/apk/vpnstore-windows.exe';
+
+  bool _downloading = false;
+  double? _progress;
+  String? _error;
+  dio.CancelToken? _cancelToken;
+
+  @override
+  void dispose() {
+    _cancelToken?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _download() async {
+    if (_downloading) return;
+    setState(() {
+      _downloading = true;
+      _progress = 0;
+      _error = null;
+    });
+    _cancelToken = dio.CancelToken();
+    try {
+      final savePath = join(Directory.systemTemp.path, 'vpnstore-windows-update.exe');
+      final old = File(savePath);
+      if (await old.exists()) await old.delete();
+      // ?t=... để Cloudflare không trả bản cũ đang cache
+      final url = '$_exeUrl?t=${DateTime.now().millisecondsSinceEpoch}';
+      await dio.Dio().download(
+        url,
+        savePath,
+        cancelToken: _cancelToken,
+        options: dio.Options(
+          receiveTimeout: const Duration(minutes: 10),
+          headers: {'Cache-Control': 'no-cache'},
+        ),
+        onReceiveProgress: (received, total) {
+          if (!mounted) return;
+          setState(() => _progress = total > 0 ? received / total : null);
+        },
+      );
+      if (!mounted) return;
+      // Kiểm tra đúng là file chạy Windows (bắt đầu bằng "MZ") và đủ lớn
+      final file = File(savePath);
+      final len = await file.length();
+      final head = await file.openRead(0, 2).first;
+      if (len < 5 * 1024 * 1024 || head.length < 2 || head[0] != 0x4D || head[1] != 0x5A) {
+        await file.delete().catchError((_) => file);
+        setState(() {
+          _downloading = false;
+          _progress = null;
+          _error = 'File tải về bị lỗi, vui lòng thử lại';
+        });
+        return;
+      }
+      setState(() {
+        _downloading = false;
+        _progress = null;
+      });
+      final res = await globalState.showMessage(
+        title: 'Tải xong bản cập nhật',
+        message: const TextSpan(
+          text: 'Bấm "Cài đặt": VPN Store sẽ tự đóng và mở trình cài đặt bản mới. Cài xong mở lại app là dùng được.',
+        ),
+        confirmText: 'Cài đặt',
+      );
+      if (res != true) return;
+      // "start" dùng ShellExecute → hiện hộp UAC (bộ cài cần quyền quản trị)
+      await Process.start(
+        'cmd',
+        ['/c', 'start', '', savePath],
+        mode: ProcessStartMode.detached,
+      );
+      await ref.read(systemActionProvider.notifier).handleExit(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _downloading = false;
+        _progress = null;
+        _error = (e is dio.DioException && dio.CancelToken.isCancel(e))
+            ? 'Đã huỷ tải'
+            : 'Tải thất bại, vui lòng thử lại';
+      });
+    }
+  }
+
+  String get _subtitle {
+    if (_downloading) {
+      return _progress != null
+          ? 'Đang tải... ${(_progress! * 100).toStringAsFixed(0)}%'
+          : 'Đang tải...';
+    }
+    if (_error != null) return _error!;
+    return 'Tải và cài đặt phiên bản VPN Store mới nhất';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListItem(
+          leading: const Icon(Icons.system_update, color: kHeaderColor),
+          title: const Text('Cập nhật ứng dụng'),
+          subtitle: Text(_subtitle),
+          trailing: _downloading
+              ? TextButton(
+                  onPressed: () => _cancelToken?.cancel(),
+                  child: const Text('Huỷ'),
+                )
+              : FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: kHeaderColor),
+                  onPressed: _download,
+                  child: const Text('Cập nhật'),
+                ),
+          onTap: _downloading ? null : _download,
         ),
         if (_downloading)
           Padding(
