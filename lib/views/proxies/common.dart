@@ -11,6 +11,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // Height for group header with subscription info (3 content rows)
 double get listHeaderHeight {
   final measure = globalState.measure;
+  if (system.isDesktop) {
+    // WIN-COMPACT: thẻ trên máy tính padding 6/6, hàng nút 28px, không khoảng cách giữa các hàng
+    return 6.0 + measure.titleMediumHeight + 28.0 + measure.bodySmallHeight + 6.0 + 6.0;
+  }
   // Row 1: subscription name (titleMedium)
   // Row 2: progress bar + icons — PopupMenuButton minimum touch target is 48px
   // Row 3: date text (bodySmall)
