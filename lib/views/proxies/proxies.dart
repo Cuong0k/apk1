@@ -231,6 +231,8 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
         );
         if (!hasProfiles) return const SizedBox.shrink();
         final scheme = Theme.of(context).colorScheme;
+        // TAP-FEEDBACK: chỉ VPN Store đổi màu khi chạm/di chuột (bản Beno đổi appName → giữ như cũ)
+        final tapFx = appName == 'VPN Store';
         Widget item({
           required IconData icon,
           required String label,
@@ -238,8 +240,14 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
           required VoidCallback onTap,
         }) {
           return Expanded(
-            child: InkWell(
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
               onTap: busy ? null : onTap,
+              splashColor: tapFx ? scheme.primary.withAlpha(60) : Colors.transparent,
+              highlightColor: tapFx ? scheme.primary.withAlpha(40) : Colors.transparent,
+              hoverColor: tapFx ? scheme.primary.withAlpha(20) : Colors.transparent,
+              focusColor: tapFx ? scheme.primary.withAlpha(20) : Colors.transparent,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Column(
@@ -269,6 +277,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
                   ],
                 ),
               ),
+            ),
             ),
           );
         }
